@@ -44,7 +44,7 @@ export type ReviewCommandResult = {
   status: 'applied' | 'noop' | 'conflict' | 'rejected';
   reason?: string; listingVersion?: number;
   currentPrice?: number; contextPrice?: number; contextId?: string; live?: LiveState;
-  /** Other still-new cards of a banned link, closed as banned with it (see close_banned_duplicates). */
+  /** Other still-new cards of the link closed with a ban or a hide (see close_banned_duplicates, close_hidden_duplicates). */
   closedEvents?: string[];
 };
 export type SearchSaveRequest = {

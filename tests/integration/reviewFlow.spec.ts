@@ -15,13 +15,13 @@ test('owner API and real PostgreSQL: queue, journal, corrections and ERP fact as
   const card=(await boardResponse.json()).columns.new.cards[0];expect(card.search_name).toBe('item model');
   expect(card.photos).toContainEqual({source_url:'https://i.ebayimg.com/images/example.jpg',status:'url_only'});
   const tile=page.locator('article').first();await tile.getByRole('button',{name:/Змінити партійний номер:/}).click();
-  await tile.getByRole('textbox',{name:'Партійний номер'}).fill(' manual123 ');
+  await tile.getByRole('combobox',{name:'Партійний номер'}).fill(' manual123 ');
   await tile.getByRole('button',{name:'Зберегти',exact:true}).click();
   await expect(tile.getByText('✍️ MANUAL123 · чекає ERP',{exact:true})).toBeVisible();
   const saved=(await (await request.get('/api/review/boards?stage=new')).json()).columns.new.cards[0];
   expect(saved.manual_part_number).toBe('MANUAL123');expect(saved.part_number_version).toBeGreaterThan(0);
   await tile.getByRole('button',{name:/Змінити партійний номер:/}).click();
-  await tile.getByRole('button',{name:'Очистити',exact:true}).click();await expect(tile.getByRole('textbox',{name:'Партійний номер'})).toBeHidden();
+  await tile.getByRole('button',{name:'Очистити',exact:true}).click();await expect(tile.getByRole('combobox',{name:'Партійний номер'})).toBeHidden();
   await page.getByRole('button',{name:/Відкрити картку: An item/}).click();const panel=page.getByRole('dialog');
   await expect(panel.getByText('📦 В наявності · ≈2 шт.',{exact:true})).toBeVisible();
   await panel.getByRole('button',{name:'✅ Купив вручну',exact:true}).click();
@@ -33,7 +33,11 @@ test('owner API and real PostgreSQL: queue, journal, corrections and ERP fact as
   await panel.getByRole('button',{name:'Скасувати ручну позначку'}).click();
   await panel.getByLabel('Причина скасування «Купив»').fill('Integration correction');await panel.getByRole('button',{name:'Скасувати «Купив»',exact:true}).click();
   await expect(panel.getByText('Результату немає',{exact:true})).toBeVisible();
-  await panel.getByRole('button',{name:'🙈 Приховати до подешевшання',exact:true}).click();await expect(panel.getByRole('button',{name:'Показати знову'})).toBeVisible();
+  const hide=page.waitForResponse(response=>response.url().endsWith('/api/review/commands'));
+  await panel.getByRole('button',{name:'🙈 Приховати до подешевшання',exact:true}).click();
+  // The real close_hidden_duplicates answered: an absent function would leave the field out.
+  expect((await (await hide).json()).closedEvents).toEqual([]);
+  await expect(panel.getByRole('button',{name:'Показати знову'})).toBeVisible();
   await panel.getByRole('button',{name:'Закрити ×'}).click();await expect(page.locator('article')).toHaveCount(0);
   await page.getByRole('navigation',{name:'Розділи ZheZhemon'}).getByRole('link',{name:'Оброблені'}).click();await page.getByRole('button',{name:/Відкрити картку: An item/}).click();
   await panel.getByRole('button',{name:'Повернути в «Нові»'}).click();await panel.getByLabel('Причина виправлення').fill('Integration correction');await panel.getByRole('button',{name:'Повернути',exact:true}).click();

@@ -92,6 +92,9 @@ processed journal. Additional Sniper deliveries are excluded. Results are bought
 (ERP only), missed (no reasons), funds, bug (note required), hidden, paused and
 banned. Opening, liking or watching a listing does not process its card. Pause
 supports 1/3/5/7 days. Live hide/pause and search-specific ban compose independently.
+A tile says how many new cards its link has. Hiding a listing also closes its other
+new cards at the hide price or above; cheaper ones stay new. Both need tracker
+migration `036_hide_duplicates_and_link_counts.sql` before deploying the dashboard.
 
 The server keeps pinned delivery snapshots, historical stock, sanitized seller
 HTML, photos and part numbers. Main card IDs are stable event IDs. Legacy links

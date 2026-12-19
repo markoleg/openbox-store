@@ -67,13 +67,16 @@ export async function applyReviewCommand(command: ReviewCommand,
   }
   const result: ReviewCommandResult = await rpc('apply_review_command', {p_command: command.commandId, p_context: command.contextId,
     p_action: command.action, p_payload: command.payload, p_source: source});
-  if (command.action === 'ban' && (result.status === 'applied' || result.status === 'noop')) {
-    // A link often arrives several times; one ban settles all its open cards.
-    // The ban itself is committed, so a failure here only leaves them open.
+  const closeDuplicates = command.action === 'ban' ? 'close_banned_duplicates'
+    : command.action === 'hide' ? 'close_hidden_duplicates' : null;
+  if (closeDuplicates && (result.status === 'applied' || result.status === 'noop')) {
+    // A link often arrives several times; one ban settles all its open cards, one
+    // hide those that are not cheaper than the hide price. The command itself is
+    // committed, so a failure here only leaves them open.
     try {
-      result.closedEvents = await rpc('close_banned_duplicates', {p_context: command.contextId, p_source: source}) ?? [];
+      result.closedEvents = await rpc(closeDuplicates, {p_context: command.contextId, p_source: source}) ?? [];
     } catch (error) {
-      console.error('close_banned_duplicates failed:', error instanceof Error ? error.message : error);
+      console.error(`${closeDuplicates} failed:`, error instanceof Error ? error.message : error);
     }
   }
   return result;

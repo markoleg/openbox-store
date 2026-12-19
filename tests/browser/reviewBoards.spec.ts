@@ -602,3 +602,20 @@ test('drawer repeats the ERP check of a number that is still waiting and shows t
   await expect(section.getByRole('button',{name:'Перевірити в ERP'})).toHaveCount(0);
   expect(saved).toHaveLength(1);expect(saved[0]).toMatchObject({link,partNumber:'MFHP4',version:2});
 });
+
+test('tile counts the new cards of its link and hiding removes the equal ones',async({page})=>{
+  await fixtures(page);let hidden=false;
+  const same={...card,same_link_new:3},cheaper={...card,id:'44444444-4444-4444-8444-444444444444',title:'Cheaper card',same_link_new:3},other={...card,id:'55555555-5555-4555-8555-555555555555',title:'Other link',same_link_new:1};
+  await page.route('**/api/review/boards?**',route=>{
+    const cards=hidden?[{...cheaper,same_link_new:1},other]:[same,{...same,id:'66666666-6666-4666-8666-666666666666'},cheaper,other];
+    return route.fulfill({json:{pending:cards.length,columns:{new:{count:cards.length,cards},processed:{count:0,cards:[]}}}});
+  });
+  await page.route('**/api/review/commands',route=>{hidden=true;return route.fulfill({json:{status:'applied',closedEvents:['66666666-6666-4666-8666-666666666666']}})});
+  await page.goto('/zhezhemon/processing');const tiles=page.locator('article');await expect(tiles).toHaveCount(4);
+  await expect(page.getByText('×3 у «Нових»',{exact:true})).toHaveCount(3);
+  await expect(tiles.filter({hasText:'Other link'}).getByText(/у «Нових»/)).toHaveCount(0);
+  await page.screenshot({path:'node_modules/.cache/board-same-link-count.png'});
+  await tiles.first().getByRole('button',{name:'🙈 Приховати'}).click();
+  await expect(page.getByText('Сховано до подешевшання · ще однакових: 1')).toBeVisible();
+  await expect(tiles).toHaveCount(2);await expect(page.getByText(/у «Нових»/)).toHaveCount(0);
+});

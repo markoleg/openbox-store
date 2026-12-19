@@ -32,7 +32,8 @@ export default function NotificationTile({card,onChanged,onOpen,onPhotos}:{card:
             <div className={styles.tileFacts}>
                 <div className={styles.priceRow}><span className={styles.price}>{card.price===null?'Ціна невідома':`${card.price} ${card.currency ?? ''}`}</span>
                     <span className={styles.muted} title="Кількість на момент сповіщення">📦 {stockLabel(card.stock_quantity)}</span></div>
-                <div className={styles.tags}><span className={styles.kindEmoji} title={eventLabels[card.kind] ?? card.kind} aria-label={eventLabels[card.kind] ?? card.kind}>{eventEmoji[card.kind] ?? eventLabels[card.kind] ?? card.kind}</span><ErpPurchaseTag card={card}/>
+                <div className={styles.tags}><span className={styles.kindEmoji} title={eventLabels[card.kind] ?? card.kind} aria-label={eventLabels[card.kind] ?? card.kind}>{eventEmoji[card.kind] ?? eventLabels[card.kind] ?? card.kind}</span>
+                    {card.stage==='new' && (card.same_link_new ?? 0)>1 && <span title="Стільки карток цього оголошення зараз у «Нових», разом із цією">×{card.same_link_new} у «Нових»</span>}<ErpPurchaseTag card={card}/>
                     <button className={styles.partNumberToggle} aria-label={`Змінити партійний номер: ${partNumberBadge(card).label}`} aria-expanded={partNumberOpen}
                         title="Задати партійний вручну" onClick={()=>setPartNumberOpen(value=>!value)}><PartNumberTag card={card}/></button>
                 </div>

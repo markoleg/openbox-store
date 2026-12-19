@@ -1,4 +1,5 @@
 import 'server-only';
+import { after } from 'next/server';
 import { renderKeyboard, urlButtons, type DeliveryView, type Menu, type ReplyMarkup } from '@/lib/reviewKeyboard';
 import { deliveryView, enqueueKeyboardSync, mainDeliveriesForEvent, reviewDatabase } from '@/lib/server/reviewCommands';
 
@@ -64,10 +65,20 @@ export async function syncDeliveryKeyboard(deliveryId: string, menu: Menu = 'roo
   return current;
 }
 
-/** Redraw the messages of cards a ban closed alongside the pressed one. */
-export async function syncClosedEvents(eventIds: string[] | undefined): Promise<void> {
-  await Promise.all((eventIds ?? []).map(id => syncEventKeyboards(id)
-    .catch(e => console.error('keyboard sync', e instanceof Error ? e.name : e))));
+const CLOSED_SYNC_WORKERS = 4;
+/**
+ * Redraw the messages of cards a ban or a hide closed alongside the pressed one.
+ * A link may have over a hundred of them, so this runs after the response and a
+ * few at a time; the decisions are already committed.
+ */
+export function syncClosedEvents(eventIds: string[] | undefined): void {
+  if (!eventIds?.length) return;
+  const queue = [...eventIds];
+  after(() => Promise.all(Array.from({ length: CLOSED_SYNC_WORKERS }, async () => {
+    for (let id = queue.shift(); id; id = queue.shift()) {
+      await syncEventKeyboards(id).catch(e => console.error('keyboard sync', e instanceof Error ? e.name : e));
+    }
+  })));
 }
 
 /** After a dashboard command: the origin message and its compatible main-chat siblings. */

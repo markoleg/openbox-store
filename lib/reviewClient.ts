@@ -105,8 +105,9 @@ const actionDone: Record<string, string> = {
 
 /** One short Ukrainian line for a toast; errors are never shown as success. */
 export function explainResult(action: ReviewAction, result: ReviewCommandResult): { ok: boolean; text: string } {
-  if (result.status === 'applied') return { ok: true, text: actionDone[action] ?? 'Готово' };
-  if (result.status === 'noop') return { ok: true, text: `${actionDone[action] ?? 'Готово'} (без змін)` };
+  const closed = result.closedEvents?.length ? ` · ще однакових: ${result.closedEvents.length}` : '';
+  if (result.status === 'applied') return { ok: true, text: (actionDone[action] ?? 'Готово') + closed };
+  if (result.status === 'noop') return { ok: true, text: (actionDone[action] ?? 'Готово') + (closed || ' (без змін)') };
   if (result.status === 'conflict') {
     switch (result.reason) {
       case 'price_changed': return { ok: false, text: `Ціна змінилась: $${result.contextPrice} → $${result.currentPrice}` };

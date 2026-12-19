@@ -5,6 +5,9 @@ import { parseReviewCommand } from '@/lib/reviewCommands';
 import { applyReviewCommand, reviewCommandsEnabled, reviewDatabase } from '@/lib/server/reviewCommands';
 import { syncClosedEvents, syncEventKeyboards } from '@/lib/server/telegram';
 
+/** Redrawing the messages of a link's closed cards goes on after the response. */
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   try { await requireOwnerSession(); }
   catch { return NextResponse.json({error:'Unauthorized'}, {status:401}); }
@@ -25,7 +28,7 @@ export async function POST(req: NextRequest) {
         .eq('id', command.contextId).maybeSingle();
       if (data?.event_id) await syncEventKeyboards(data.event_id).catch(e => console.error('keyboard sync', e instanceof Error ? e.name : e));
     }
-    await syncClosedEvents(result.closedEvents);
+    syncClosedEvents(result.closedEvents);
     return NextResponse.json(result, {status: result.status === 'conflict' ? 409 : result.status === 'rejected' ? 422 : 200,
       headers:{'Cache-Control':'no-store'}});
   } catch (error) {

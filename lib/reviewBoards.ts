@@ -18,6 +18,8 @@ export type BoardCard = {board:Board;id:string;event_id:string;delivery_id:strin
   search_id:number|null;search_name:string|null;kind:string;channel:'main';condition_id:string|null;title:string;price:string|null;currency:string|null;
   outcome:string|null;manual_outcome:string|null;legacy_outcome:string|null;note:string|null;outcome_at:string|null;state_version:number;
   hidden:boolean;hidden_until:string|null;favorite:boolean;stock_blocked:boolean;
+  /** New cards of the same link, this one included (migration 036); absent in the drawer and before it is applied. */
+  same_link_new?:number;
   stock_snapshot_id:string|null;stock_observed_at:string|null;stock_quantity:StockQuantity|null} & CardPartNumber & CardErpPurchases & CardListingFacts;
 /** What the Telegram message shows under the title (migration 033); absent before it is applied. */
 export type CardListingFacts = {condition?:string|null;seller_name?:string|null;feedback_score?:string|null;feedback_percentage?:string|null;

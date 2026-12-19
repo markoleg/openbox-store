@@ -8,6 +8,9 @@ import {
 } from "@/lib/server/reviewCommands";
 import { botId, callTelegram, commandIdForCallback, syncClosedEvents, syncDeliveryKeyboard, syncEventKeyboards } from "@/lib/server/telegram";
 
+/** Redrawing the messages of a link's closed cards goes on after the response. */
+export const maxDuration = 60;
+
 // Telegram webhook. The tracker on Fly only sends messages — acknowledging a
 // super sniper alert lands here, and the tracker reads the flag when its timer
 // fires. The same callback now also rides on «Без дзвінка» in the main chat.
@@ -175,7 +178,7 @@ async function handleLegacyZheAction(data: string, commandId: string): Promise<s
 		const action: ReviewAction = isBan ? "ban" : pauseDays ? "pause" : "hide";
 		const payload: ReviewPayload = pauseDays ? { days: pauseDays } : {};
 		const result = await applyReviewCommand({ commandId, contextId: context.id, action, payload }, "legacy_telegram");
-		await syncClosedEvents(result.closedEvents);
+		syncClosedEvents(result.closedEvents);
 		if (result.status === "applied" || result.status === "noop") {
 			return isBan ? "🚫 Забанено" : pauseDays ? `⏸️ Пауза ${pauseDays}д` : "🙈 Сховано";
 		}
@@ -260,7 +263,7 @@ async function handleReviewCallback(query: CallbackQuery, cb: ReviewCallback): P
 		// Commit is the source of truth; the message and its main-chat siblings
 		// follow it. A failed edit becomes a durable review_jobs retry.
 		await syncEventKeyboards(delivery.event_id);
-		await syncClosedEvents(result.closedEvents);
+		syncClosedEvents(result.closedEvents);
 	} catch (error) {
 		console.error("Review callback failed:", error instanceof Error ? error.message : error);
 		await answer("Не вдалося виконати — спробуй ще раз або з дашборда", true);
