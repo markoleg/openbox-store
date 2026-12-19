@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseBoardQuery,tabFilters,searchLabel,parsePartNumberRequest,partNumberBadge,erpPurchaseBadge,manualPurchaseBadge,listingFactsLabel,marginNote,shortDateLabel} from '../lib/reviewBoards.ts';
+import {parseBoardQuery,tabFilters,searchLabel,parsePartNumberRequest,partNumberBadge,erpPurchaseBadge,manualPurchaseBadge,listingFactsLabel,marginBadge,marginNote,shortDateLabel} from '../lib/reviewBoards.ts';
+import {listingMarginBadge} from '../lib/listingMargins.ts';
 import {estimatedQuantity,stockLabel,projectStock} from '../lib/reviewStock.ts';
 import {safePhoto,availablePhotos} from '../lib/listingPhotos.ts';
 const id='11111111-1111-4111-8111-111111111111';
@@ -99,6 +100,25 @@ test('tile facts read like the Telegram message and tolerate missing fields',()=
   assert.equal(listingFactsLabel({condition:'Open box'}),'Open box');
   assert.equal(listingFactsLabel({}),'');
   assert.equal(shortDateLabel('2026-10-13T11:05:00Z'),'13.10, 14:05');
+});
+test('margin badge matches the Telegram message, including its rounding',()=>{
+  for(const [percent,badge] of [[24,'24%❤️‍🔥'],[20.6,'21%❤️‍🔥'],[20.5,'20%🔥'],[20,'20%🔥'],[15,'15%🔥'],[14.5,'14%•'],[0,'0%•'],[-10,'-10%•'],['19.1','19%🔥']])
+    assert.equal(marginBadge({erp_margin_percent:percent,part_number_status:'identified'}),badge);
+  assert.equal(marginNote({erp_margin_percent:20.5},undefined).text,'~маржа 20%');
+  for(const status of ['unknown','ambiguous'])assert.equal(marginBadge({part_number_status:status}),'P/N•');
+  assert.equal(marginBadge({part_number_status:'unknown',manual_part_number:'MXP93'}),null);
+  for(const status of ['not_in_catalog','unverified','identified',null])assert.equal(marginBadge({part_number_status:status}),null);
+  assert.equal(marginBadge({part_number_status:'identified',erp_margin_missing:'NO_PRICE'}),null);
+});
+test('catalog margin follows the current listing price and the CRM formula',()=>{
+  const margin=(extra={})=>({salePriceUsd:204,checkedAt:'2026-12-16T22:30:00Z',part_number_status:'identified',manual_part_number:null,...extra});
+  assert.deepEqual(listingMarginBadge(margin(),165),{text:'19%🔥',title:'Маржа від ціни продажу в CRM $204, станом на 17.12.2026'});
+  assert.equal(listingMarginBadge(margin(),150).text,'26%❤️\u200d🔥');
+  assert.equal(listingMarginBadge(margin(),224.4).text,'-10%•');
+  assert.equal(listingMarginBadge(undefined,165),null);
+  assert.equal(listingMarginBadge(margin({salePriceUsd:null}),165),null);
+  assert.equal(listingMarginBadge(margin({salePriceUsd:null,part_number_status:'ambiguous'}),165).text,'P/N•');
+  assert.equal(listingMarginBadge(margin({salePriceUsd:null,part_number_status:'not_in_catalog'}),165),null);
 });
 test('only a known product without a base price links to the CRM price page',()=>{
   const card={erp_product_id:7,erp_margin_percent:null,erp_margin_missing:'NO_PRICE',condition_class:'OPENBOX'};

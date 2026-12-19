@@ -28,15 +28,20 @@ export interface ItemsContextType {
     items: Item[]
     isLoading: boolean
     patchLink: (link: string, patch: LivePatch) => void
+    /** Notifications received in this tab; a change means new CRM answers are stored. */
+    notificationCount: number
 }
 
-export const ItemsContext = createContext<ItemsContextType>({ items: [], isLoading: true, patchLink: () => { } })
+export const ItemsContext = createContext<ItemsContextType>({ items: [], isLoading: true, patchLink: () => { }, notificationCount: 0 })
 
 export function useItems() {
     return useContext(ItemsContext).items
 }
 export function useItemsLoading() {
     return useContext(ItemsContext).isLoading
+}
+export function useNotificationCount() {
+    return useContext(ItemsContext).notificationCount
 }
 /** scraped_links is not in realtime; commands report the live row back instead. */
 export function usePatchLink() {

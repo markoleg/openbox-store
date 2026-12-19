@@ -8,6 +8,7 @@ import { HideButton, PauseButtons } from "@/components/ZheZhemon/HideControl/Hid
 import { describeHide } from "@/lib/hideActions";
 import { useReviewAction } from "@/components/ZheZhemon/Review/useReviewAction";
 import type { ReviewTarget } from "@/lib/reviewClient";
+import { listingMarginBadge, type ListingMargin } from "@/lib/listingMargins";
 
 /**
  * A catalog card. Every buyer action goes through the command API as an
@@ -16,10 +17,11 @@ import type { ReviewTarget } from "@/lib/reviewClient";
  * never claims a reaction time for any Telegram message. The star is a link to
  * the Sniper editor rather than a hidden toggle.
  */
-export default function ItemCard({ item }: { item: Item }) {
+export default function ItemCard({ item, margin }: { item: Item; margin?: ListingMargin }) {
     const target: ReviewTarget = { kind: 'listing', link: item.link, searchId: item.search_parameter_id };
     const { run, pending } = useReviewAction(target);
     const totalPrice = parseFloat((item.price + item.shipping_cost).toFixed(2));
+    const badge = listingMarginBadge(margin, totalPrice);
     const sniperHref = `/sniper?${new URLSearchParams({ link: item.link, hint: `${item.condition} [${item.seller_name}] ${item.title}` })}`;
     const historyHref = `/zhezhemon/history?${new URLSearchParams({ link: item.link })}`;
 
@@ -43,7 +45,7 @@ export default function ItemCard({ item }: { item: Item }) {
             <div className={styles.item_info}>
                 <h2 className={styles.item_title}>
                     <Link href={item.link} target="_blank" rel="noopener noreferrer">
-                        {item.title}
+                        {badge && <span title={badge.title}>{badge.text}</span>}{item.title}
                     </Link>
                     <small className={`${styles.item_condition} ${item.condition === 'New' ? styles.new : item.condition === 'OpenBox' ? styles.open_box : styles.used}`}>
                         ({item.condition})

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useItems, useItemsLoading } from '@/context/ItemsProvider'
+import { useListingMargins } from '@/hooks/useListingMargins'
 import ItemCard from './ItemCard'
 import styles from './FoundItems.module.css'
 import { EyeOff, Heart, Loader } from 'lucide-react'
@@ -9,6 +10,7 @@ import { EyeOff, Heart, Loader } from 'lucide-react'
 export default function FoundItems({ id }: { id: number | undefined }) {
     const allItems = id === undefined ? useItems() : useItems().filter(item => Number(item.search_parameter_id) === Number(id))
     const loading = useItemsLoading()
+    const margins = useListingMargins()
     const allSellers = allItems.map(item => item.seller_name)
     const uniqueSellers = Array.from(new Set(allSellers))
     const uniqueModels = Array.from(new Set(allItems.map(item => item.model).filter(model => !!model && model.trim() !== '')))
@@ -103,7 +105,7 @@ export default function FoundItems({ id }: { id: number | undefined }) {
                     <h2 className={styles.found_items_count}>Found {filteredItems.length} items</h2>
                     <div className={styles.items_grid}>
                         {filteredItems.map((item) => (
-                            <ItemCard key={item.id} item={item} />
+                            <ItemCard key={item.id} item={item} margin={margins[item.link]} />
                         ))}
                     </div>
                 </>)

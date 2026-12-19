@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import ReviewToast, { type ToastEvent } from '@/components/ZheZhemon/Review/ReviewToast';
 
 export type { Item, LivePatch } from '@/context/itemsContext'
-export { useItems, useItemsLoading, usePatchLink } from '@/context/itemsContext'
+export { useItems, useItemsLoading, useNotificationCount, usePatchLink } from '@/context/itemsContext'
 
 /**
  * The catalog list and the notification toasts.
@@ -22,6 +22,7 @@ export { useItems, useItemsLoading, usePatchLink } from '@/context/itemsContext'
 export function ItemsProvider({ children }: { children: React.ReactNode }) {
     const [items, setItems] = useState<Item[]>([])
     const [isLoading, setIsLoading] = useState(true)
+    const [notificationCount, setNotificationCount] = useState(0)
     const seenEvents = useRef(new Set<string>())
     useEffect(() => {
         if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted') {
@@ -98,6 +99,7 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
                     // One toast per event in this tab, whatever realtime redelivers.
                     if (!event?.event_id || seenEvents.current.has(event.event_id)) return
                     seenEvents.current.add(event.event_id)
+                    setNotificationCount(count => count + 1)
                     toast.info(<ReviewToast event={event} />, {
                         toastId: `event:${event.event_id}`,
                         className: "custom-toast review-toast",
@@ -115,7 +117,7 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
     }, [])
 
     return (
-        <ItemsContext.Provider value={{ items, isLoading, patchLink }}>
+        <ItemsContext.Provider value={{ items, isLoading, patchLink, notificationCount }}>
             {children}
         </ItemsContext.Provider>
     )

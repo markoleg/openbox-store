@@ -101,12 +101,29 @@ export function listingFactsLabel(card:CardListingFacts):string {
   const seller=card.seller_name?`${card.seller_name}${card.feedback_score!=null?` (${card.feedback_score})`:''}${card.feedback_percentage!=null?` ${card.feedback_percentage}%`:''}`:'';
   return [card.condition,seller].filter(Boolean).join(' · ');
 }
+/** Whole percent, halves to even: the same number Python's round() puts in the Telegram message. */
+function marginPercent(card:CardListingFacts):number|null {
+  if(card.erp_margin_percent==null)return null;
+  const value=Number(card.erp_margin_percent),floor=Math.floor(value);
+  return value-floor===0.5?floor+(floor%2===0?0:1):Math.round(value);
+}
+/**
+ * Margin at a glance before the title, as in the Telegram message: «24%❤️‍🔥», «17%🔥», «9%•».
+ * «P/N•» means the part number is not determined; null when there is nothing to add.
+ */
+export function marginBadge(card:CardListingFacts & Partial<CardPartNumber>):string|null {
+  const percent=marginPercent(card);
+  if(percent!==null)return `${percent}%${percent>20?'❤️‍🔥':percent>=15?'🔥':'•'}`;
+  const undetermined=card.part_number_status==='unknown' || card.part_number_status==='ambiguous';
+  return undetermined && !card.manual_part_number?'P/N•':null;
+}
 /**
  * The CRM margin as the message showed it. A known product without a base sale
  * price links to the CRM page that sets it, so the next notification has a margin.
  */
 export function marginNote(card:CardListingFacts,crmUrl:string|undefined):{text:string;href:string|null}|null {
-  if(card.erp_margin_percent!=null)return {text:`~маржа ${Math.round(Number(card.erp_margin_percent))}%`,href:null};
+  const percent=marginPercent(card);
+  if(percent!==null)return {text:`~маржа ${percent}%`,href:null};
   if(!card.erp_margin_missing)return null;
   const href=crmUrl && card.erp_margin_missing==='NO_PRICE' && card.erp_product_id && card.condition_class
     ?`${crmUrl.replace(/\/+$/,'')}/catalog-prices?${new URLSearchParams({productId:String(card.erp_product_id),conditionClass:card.condition_class})}`:null;

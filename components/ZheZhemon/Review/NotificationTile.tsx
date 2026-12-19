@@ -1,7 +1,7 @@
 'use client'
 import {useState} from 'react'
 import {PanelRight} from 'lucide-react'
-import {dateLabel,shortDateLabel,eventLabels,eventEmoji,partNumberBadge,type BoardCard} from '@/lib/reviewBoards'
+import {dateLabel,shortDateLabel,eventLabels,eventEmoji,marginBadge,partNumberBadge,type BoardCard} from '@/lib/reviewBoards'
 import {availablePhotos,type ListingPhoto} from '@/lib/listingPhotos'
 import {stockLabel} from '@/lib/reviewStock'
 import {outcomeLabels} from '@/lib/reviewKeyboard'
@@ -18,7 +18,7 @@ export default function NotificationTile({card,onChanged,onOpen,onPhotos}:{card:
     const [partNumberOpen,setPartNumberOpen]=useState(false);
     return <article className={styles.tile}>
         <div className={styles.tileHeading}>
-            <a className={styles.tileTitle} href={card.link} target="_blank" rel="noopener noreferrer">{card.title}</a>
+            <a className={styles.tileTitle} href={card.link} target="_blank" rel="noopener noreferrer">{marginBadge(card)}{card.title}</a>
             <button className={styles.drawerButton} aria-label={`Відкрити картку: ${card.title}`} title="Відкрити картку" onClick={()=>onOpen()}><PanelRight size={17}/></button>
         </div>
         <CardFacts card={card}/>

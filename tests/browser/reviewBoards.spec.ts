@@ -459,6 +459,7 @@ test('pagination preserves all loaded cards across queue invalidation',async({pa
 test('real APIs keep authentication, origin and feature gates; retired APIs are absent',async({page})=>{
   const request=page.request;
   expect((await request.get('/api/review/boards')).status()).toBe(503);
+  expect((await request.get('/api/review/listing-margins')).status()).toBe(503);
   expect((await request.post('/api/review/purchases',{headers:{Origin:'https://foreign.invalid'},data:{}})).status()).toBe(403);
   expect((await request.post('/api/review/purchases',{headers:{Origin:'http://127.0.0.1:3217'},data:{}})).status()).toBe(503);
   expect((await request.get('/api/review/assessments')).status()).toBe(404);
@@ -517,6 +518,33 @@ test('tile shows condition, seller and margin under the title, a compact time an
   await page.setViewportSize({width:390,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:'node_modules/.cache/board-tile-facts-mobile.png'});
+});
+
+test('margin badge is glued to the front of the title on the tile and in the drawer',async({page})=>{
+  await fixtures(page,[],{condition:'Open box',erp_margin_percent:24.2,erp_margin_missing:null,part_number:'MJE74',part_number_status:'identified',part_number_source:'mpn'});
+  const withMargin={...detail,card:{...card,erp_margin_percent:24.2}};
+  await page.route('**/api/review/boards?**id=**',async route=>route.fulfill({json:{...withMargin,photos:[]}}));
+  await page.goto('/zhezhemon/processing');const tile=page.locator('article').first();
+  await expect(tile.getByRole('link',{name:/ThinkPad/})).toHaveText(/^24%❤️‍🔥ThinkPad/);
+  await page.screenshot({path:'node_modules/.cache/board-margin-badge-desktop.png'});
+  await tile.getByRole('button',{name:/Відкрити картку:/}).click();
+  await expect(page.getByRole('dialog').getByRole('heading',{name:/ThinkPad/})).toHaveText(/^24%❤️‍🔥ThinkPad/);
+});
+
+test('catalog cards show the CRM margin for the current price before the title',async({page})=>{
+  await fixtures(page);
+  const item=(id:number,title:string,price:number)=>({id,search_parameter_id:1,title,model:'',price,link:`${link}${id}`,seller_name:'seller',feedback_score:500,feedback_percentage:99.9,
+    shipping_cost:5,image_url:'No image',hidden:false,more_aspects:[],liked:false,condition:'OpenBox',scraped_links:{count:1,favorite:false,desired_price:null,hidden_until:null}});
+  await page.route('http://127.0.0.1:9/rest/v1/items?**',route=>route.fulfill({json:[item(1,'Watch A',145),item(2,'Watch B',100),item(3,'Watch C',100)]}));
+  await page.route('**/api/review/listing-margins',route=>route.fulfill({json:{margins:{
+    [`${link}1`]:{salePriceUsd:200,checkedAt:at,part_number_status:'identified',manual_part_number:null},
+    [`${link}2`]:{salePriceUsd:null,checkedAt:at,part_number_status:'unknown',manual_part_number:null}}}}));
+  await page.goto('/zhezhemon');
+  await expect(page.getByRole('heading',{name:/Watch A/})).toContainText('25%❤️\u200d🔥Watch A');
+  await expect(page.getByRole('heading',{name:/Watch B/})).toContainText('P/N•Watch B');
+  await expect(page.getByRole('heading',{name:/Watch C/}).getByRole('link')).toHaveText('Watch C');
+  await page.getByRole('heading',{name:/Watch A/}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:'node_modules/.cache/catalog-margin-badge.png'});
 });
 
 test('part number field offers CRM catalog matches and saves the picked model number',async({page})=>{
