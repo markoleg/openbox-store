@@ -96,7 +96,12 @@ supports 1/3/5/7 days. Live hide/pause and search-specific ban compose independe
 The server keeps pinned delivery snapshots, historical stock, sanitized seller
 HTML, photos and part numbers. Main card IDs are stable event IDs. Legacy links
 resolve the original dispatch/delivery; they never guess the latest card.
-Part-number edits still use the private version-checked owner API.
+Part-number edits still use the private version-checked owner API. A saved or
+cleared number is checked in the CRM at once, through `listing-context` next to
+`ERP_CATALOG_SEARCH_URL` and signed with `ZHEZHEMON_WEBHOOK_SECRET`: the answer
+updates the part number and the margin of the link's five latest cards, never a
+sent Telegram message. Without an answer the number stays «чекає ERP» until the
+next notification or «Перевірити в ERP» in the drawer.
 
 The ERP integration treats parser `purchased_at` as email time, approximately
 30–40 minutes after checkout. The preceding 60-minute window plus its previous

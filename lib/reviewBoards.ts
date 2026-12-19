@@ -118,7 +118,7 @@ export function marginBadge(card:CardListingFacts & Partial<CardPartNumber>):str
   return undetermined && !card.manual_part_number?'P/N•':null;
 }
 /**
- * The CRM margin as the message showed it. A known product without a base sale
+ * The CRM margin as the message showed it, or for the part number set by hand since. A known product without a base sale
  * price links to the CRM page that sets it, so the next notification has a margin.
  */
 export function marginNote(card:CardListingFacts,crmUrl:string|undefined):{text:string;href:string|null}|null {

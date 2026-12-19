@@ -584,3 +584,21 @@ test('search page has a collapsible global rules section above the new-search fo
   // The test server has no database: the section says so instead of showing an empty editor.
   await expect(page.getByText('Глобальні правила недоступні: потрібна міграція 034 у базі.')).toBeVisible();
 });
+
+test('drawer repeats the ERP check of a number that is still waiting and shows the answer',async({page})=>{
+  await fixtures(page);const saved:any[]=[];
+  const waiting={part_number:null,status:'unknown',source:null,manual_part_number:'MFHP4',manual_by:'owner',manual_at:at,version:2,crm_checked_at:null};
+  let partNumber:Record<string,unknown>=waiting;
+  await page.route(`**/api/review/boards?**id=${id}**`,route=>route.fulfill({json:{...detail,partNumber}}));
+  await page.route('**/api/review/part-numbers',async route=>{saved.push(route.request().postDataJSON());
+    partNumber={...waiting,part_number:'MFHP4',status:'identified',source:'manual',crm_checked_at:at};
+    await route.fulfill({json:{status:'noop',erpCheck:'checked',partNumber}})});
+  await page.goto('/zhezhemon/processing');await page.getByRole('button',{name:/Відкрити картку:/}).first().click();
+  const section=page.getByRole('dialog').getByRole('region',{name:'Part Number'});
+  await expect(section.getByText('✍️ MFHP4 · чекає ERP',{exact:true})).toBeVisible();
+  await section.getByRole('button',{name:'Перевірити в ERP'}).click();
+  await expect(section.getByText('✍️ MFHP4',{exact:true})).toBeVisible();
+  await expect(section.getByRole('status')).toHaveText('Збережено. ERP перевірила номер.');
+  await expect(section.getByRole('button',{name:'Перевірити в ERP'})).toHaveCount(0);
+  expect(saved).toHaveLength(1);expect(saved[0]).toMatchObject({link,partNumber:'MFHP4',version:2});
+});

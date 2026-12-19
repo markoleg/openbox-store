@@ -4,8 +4,12 @@ import { hasSameOrigin } from '@/lib/requestOrigin';
 import { reviewCommandsEnabled } from '@/lib/server/reviewCommands';
 import { parsePartNumberRequest } from '@/lib/reviewBoards';
 import { savePartNumber } from '@/lib/server/reviewBoards';
+import { checkPartNumber } from '@/lib/server/partNumberCheck';
 
-/** Set or clear the manual part number of a listing. Only the dashboard writes it; Telegram cannot. */
+/**
+ * Set or clear the manual part number of a listing and check it in the CRM at once.
+ * Saving the same number again only repeats the check. Only the dashboard writes it; Telegram cannot.
+ */
 export async function POST(req: NextRequest) {
   let actor;
   try { actor=await requireOwnerSession(); } catch { return NextResponse.json({error:'Unauthorized'},{status:401}); }
@@ -19,6 +23,10 @@ export async function POST(req: NextRequest) {
   } catch { return NextResponse.json({error:'invalid_part_number'},{status:400}); }
   try {
     const result=await savePartNumber(request,actor);
+    if ((result.status==='applied' || result.status==='noop') && result.partNumber) {
+      const {check,partNumber}=await checkPartNumber(request.link,result.partNumber);
+      Object.assign(result,{erpCheck:check,partNumber});
+    }
     return NextResponse.json(result,{status:result.status==='conflict'?409:result.status==='rejected'?422:200,headers:{'Cache-Control':'no-store'}});
   } catch(error) {
     const invalid=error instanceof Error && error.message==='invalid_part_number';

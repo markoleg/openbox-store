@@ -2,6 +2,7 @@ import 'server-only';
 import {reviewDatabase} from './reviewCommands';
 import {stages,type Board,type BoardCard,type BoardPage,type BoardFilters,type Cursor,type Stage,type PartNumberRequest,type PartNumberStatus,type PartNumberSource} from '@/lib/reviewBoards';
 import type {DeliveryView} from '@/lib/reviewKeyboard';
+import type {ErpCheck} from './partNumberCheck';
 import {projectStock} from '@/lib/reviewStock';
 import {capturedListingView,type CapturedListingView} from '@/lib/capturedListing';
 import {sanitizeDescription,type SafeDescription} from '@/lib/sanitizeDescription';
@@ -18,7 +19,8 @@ export type ListingErpPurchase = {
   draft_created_at:string|null;purchase_created_at:string|null;time_basis:string;active:boolean;assigned_event_id:string|null;
   assignment_source:'automatic'|'manual'|'excluded';version:number;first_synced_at:string;
 };
-export type PartNumberResult={status:'applied'|'noop'|'conflict'|'rejected';reason?:string;partNumber?:ListingPartNumber;current?:ListingPartNumber};
+/** erpCheck: how the CRM check that follows a saved number went. */
+export type PartNumberResult={status:'applied'|'noop'|'conflict'|'rejected';reason?:string;erpCheck?:ErpCheck;partNumber?:ListingPartNumber;current?:ListingPartNumber};
 async function checked<T>(query:PromiseLike<{data:T;error:unknown}>):Promise<T>{const {data,error}=await query;if(error)throw new Error('review_storage_failed');return data}
 /** The board change signal: every delivery, outcome, live listing, part number and ERP change bumps it. */
 export async function readBoardVersion():Promise<number>{

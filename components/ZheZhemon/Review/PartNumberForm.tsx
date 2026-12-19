@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import type { ListingPartNumber } from '@/lib/server/reviewBoards'
+import type { ErpCheck } from '@/lib/server/partNumberCheck'
 import { PART_NUMBER_PATTERN, dateLabel, normalizePartNumber, partNumberBadge, partNumberSourceLabels, type CardPartNumber } from '@/lib/reviewBoards'
 import { savePartNumber, explainError } from '@/lib/reviewClient'
 import PartNumberInput from './PartNumberInput'
@@ -11,6 +12,13 @@ const statusLabels: Record<ListingPartNumber['status'], string> = {
     unverified: 'не перевірено ERP',
 }
 
+function savedMessage(saved:string|null,check:ErpCheck|undefined):string {
+    const done=saved?'Збережено.':'Ручне значення прибрано.'
+    if(check==='checked')return `${done} ERP перевірила${saved?' номер':' оголошення заново'}.`
+    if(check==='failed')return `${done} ERP не відповіла — перевірить із наступним сповіщенням.`
+    return `${done} ERP перевірить із наступним сповіщенням цього лінка.`
+}
+
 /** Tile and panel badge; highlighted whenever a person has to act. */
 export function PartNumberTag({card}:{card:CardPartNumber}) {
     const badge=partNumberBadge(card)
@@ -18,8 +26,9 @@ export function PartNumberTag({card}:{card:CardPartNumber}) {
 }
 
 /**
- * Drawer editor for the same manual part number exposed on each board tile. The next
- * notification of the link sends it to the CRM, which then counts purchases, stock and margin for it.
+ * Drawer editor for the same manual part number exposed on each board tile. Saving checks it
+ * in the CRM at once; if the CRM did not answer, the check can be repeated here, and the
+ * next notification of the link asks again anyway.
  */
 export default function PartNumberForm({link,partNumber,onSaved}:{link:string;partNumber:ListingPartNumber|null;onSaved:()=>void}) {
     const manual=partNumber?.manual_part_number ?? null
@@ -33,8 +42,7 @@ export default function PartNumberForm({link,partNumber,onSaved}:{link:string;pa
         setPending(true);setMessage('')
         try {
             const result=await savePartNumber({link,partNumber:next,version:partNumber?.version ?? null})
-            if(result.status==='applied')setMessage(next?'Збережено. Наступне сповіщення цього лінка прийде з рядком ERP для цього номера.':'Ручне значення прибрано. ERP визначатиме номер з оголошення.')
-            else if(result.status==='noop')setMessage('Без змін.')
+            if(result.status==='applied' || result.status==='noop')setMessage(savedMessage(next,result.erpCheck))
             else if(result.status==='conflict')setMessage('Номер уже змінено в іншому вікні — картку оновлено.')
             else setMessage(result.reason==='invalid_part_number'?'Невірний формат номера.':'Лінк не знайдено.')
             if(result.status!=='rejected')onSaved()
@@ -54,6 +62,8 @@ export default function PartNumberForm({link,partNumber,onSaved}:{link:string;pa
                 <PartNumberInput value={value} onChange={setValue} placeholder="MXP93, MXP93LL/A або назва" invalid={invalid}/>
             </label>
             <button type="submit" disabled={pending || invalid || normalized===manual || normalized===null}>Зберегти</button>
+            {manual && partNumber?.source!=='manual' && normalized===manual &&
+                <button type="button" disabled={pending} onClick={()=>void save(manual)}>Перевірити в ERP</button>}
             {manual && <button type="button" disabled={pending} onClick={()=>{setValue('');void save(null)}}>Очистити ручне</button>}
         </form>
         {invalid && <p className={styles.muted}>Лише латинські літери, цифри, «/», «+» і «-», від 3 до 64 символів.</p>}
