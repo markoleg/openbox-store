@@ -15,7 +15,7 @@ export function useReviewRealtime(onInvalidate:()=>void,busy:boolean,mode:'realt
     const callback=useRef(onInvalidate);callback.current=onInvalidate
     const changedRef=useRef(changed);changedRef.current=changed
     const busyRef=useRef(busy);busyRef.current=busy
-    const pending=useRef(false),debounce=useRef<ReturnType<typeof setTimeout>|null>(null)
+    const recheck=useRef<(()=>void)|null>(null),pending=useRef(false),debounce=useRef<ReturnType<typeof setTimeout>|null>(null)
     const [status,setStatus]=useState<ReviewRealtimeStatus>(mode==='polling'?'polling':'connecting')
     useEffect(()=>{
         let source:EventSource|null=null,disposed=false,fallback:ReturnType<typeof setTimeout>|null=null,poll:ReturnType<typeof setInterval>|null=null
@@ -45,6 +45,9 @@ export function useReviewRealtime(onInvalidate:()=>void,busy:boolean,mode:'realt
         }
         const check=async()=>{
             if(document.visibilityState!=='visible')return
+            // Ask after the load in flight: before it there is no current version to
+            // compare with, and the answer would only load the same board twice.
+            if(busyRef.current){recheck.current=()=>void check();return}
             let stale=true
             try{if(changedRef.current)stale=await changedRef.current()}catch{/* unknown: reload */}
             if(stale && !disposed)queue()
@@ -65,12 +68,13 @@ export function useReviewRealtime(onInvalidate:()=>void,busy:boolean,mode:'realt
         return ()=>{
             disposed=true;source?.close();clearFallback()
             if(poll)clearInterval(poll)
-            pending.current=false
+            pending.current=false;recheck.current=null
             if(debounce.current)clearTimeout(debounce.current);debounce.current=null
             document.removeEventListener('visibilitychange',visible);window.removeEventListener('focus',visible)
         }
     },[mode])
     useEffect(()=>{
+        if(!busy && recheck.current){const ask=recheck.current;recheck.current=null;ask()}
         if(!busy && pending.current && document.visibilityState==='visible') {
             if(debounce.current)clearTimeout(debounce.current)
             debounce.current=setTimeout(()=>{debounce.current=null;if(!busyRef.current&&pending.current){pending.current=false;callback.current()}},DEBOUNCE_MS)

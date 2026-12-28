@@ -285,6 +285,16 @@ test('polling reloads the board only when the change signal moves',async({page})
   version=8;await page.clock.runFor(30300);await expect(page.getByText('Signal 8')).toBeVisible();expect(loads).toBe(initial+1);
 });
 
+test('focusing the tab during the first load does not load the board twice',async({page})=>{
+  await fixtures(page);let loads=0,checks=0,release=()=>{};const gate=new Promise<void>(resolve=>{release=resolve});
+  await page.route('**/api/review/boards/version',route=>{checks++;return route.fulfill({json:{version:7}})});
+  await page.route('**/api/review/boards?**',async route=>{loads++;await gate;return route.fulfill({json:{version:7,pending:1,columns:{new:{count:1,cards:[{...card,title:'Slow board'}]},processed:{count:0,cards:[]}}}})});
+  await page.goto('/zhezhemon/processing');await expect.poll(()=>loads).toBeGreaterThan(0);await page.waitForTimeout(500);
+  const initial=loads;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForTimeout(500);
+  expect(checks).toBe(0);release();await expect(page.getByText('Slow board')).toBeVisible();await page.waitForTimeout(700);
+  // The question waits for the board, then finds the same version.
+  expect(checks).toBe(1);expect(loads).toBe(initial);
+});
 test('polling preserves an inline draft and requires reconciliation after a concurrent part-number change',async({page})=>{
   await page.clock.install();await fixtures(page);let manual='OLD123',version=1;
   await page.route('**/api/review/boards?**',async route=>route.fulfill({json:{pending:1,columns:{new:{count:1,cards:[{...card,manual_part_number:manual,part_number_version:version}]},processed:{count:0,cards:[]}}}}));
