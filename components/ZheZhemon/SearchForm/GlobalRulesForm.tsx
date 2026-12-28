@@ -46,7 +46,8 @@ export default function GlobalRulesForm({ initial }: { initial: { filters: Searc
                 <p className={styles.filterHint}>
                     Діють на всі пошуки разом з їхніми власними правилами: стоп- і обов&apos;язкові слова
                     додаються, правило пошуку для того самого партійного перебиває глобальне, а варіантні
-                    правила пошуку перевіряються раніше за глобальні.
+                    правила пошуку перевіряються раніше за глобальні. Мінімальна маржа пошуку
+                    замінює глобальну.
                 </p>
                 {/* Remount on every new version so the editor shows exactly what is stored. */}
                 <FiltersFieldset key={current.version} value={current.filters} scope="global" />
@@ -59,4 +60,5 @@ export default function GlobalRulesForm({ initial }: { initial: { filters: Searc
 function countRules(filters: SearchFilters): number {
     return (filters.stop_words?.length ?? 0) + (filters.must_words?.length ?? 0)
         + (filters.variant_rules?.length ?? 0) + Object.keys(filters.mpn_rules ?? {}).length
+        + (filters.min_margin == null ? 0 : 1)
 }

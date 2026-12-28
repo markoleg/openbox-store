@@ -10,6 +10,8 @@ export interface SearchFilters {
     variant_rules?: VariantRuleJson[]
     mpn_rules?: Record<string, { name?: string; cap?: number; skip?: boolean }>
     use_short_description?: boolean
+    /** Lowest CRM margin percent worth announcing; a search's value replaces the global one. */
+    min_margin?: number
 }
 
 export interface VariantRuleJson {
@@ -70,7 +72,8 @@ function buildFilters(
     mustWords: string[],
     rules: RuleDraft[],
     mpnRules: MpnDraft[],
-    useShortDescription: boolean
+    useShortDescription: boolean,
+    minMargin: string
 ): SearchFilters {
     const filters: SearchFilters = {}
 
@@ -111,6 +114,8 @@ function buildFilters(
 
     if (useShortDescription) filters.use_short_description = true
 
+    if (minMargin.trim() && Number.isFinite(Number(minMargin))) filters.min_margin = Number(minMargin)
+
     return filters
 }
 
@@ -138,9 +143,10 @@ export default function FiltersFieldset({ value, maxPrice, scope = 'search' }: P
     const [useShortDescription, setUseShortDescription] = useState(
         Boolean(value?.use_short_description)
     )
+    const [minMargin, setMinMargin] = useState(value?.min_margin == null ? '' : String(value.min_margin))
 
     const serialised = JSON.stringify(
-        buildFilters(stopWords, mustWords, rules, mpnRules, useShortDescription)
+        buildFilters(stopWords, mustWords, rules, mpnRules, useShortDescription, minMargin)
     )
 
     const ceiling = maxPrice == null || maxPrice === '' ? null : Number(maxPrice)
@@ -200,6 +206,29 @@ export default function FiltersFieldset({ value, maxPrice, scope = 'search' }: P
                     лишається нічого, крім рядка в лозі трекера, і це єдине місце,
                     де видно, що саме він прибрав.
                 </p>
+            </fieldset>
+
+            <fieldset className={styles.filterGroup}>
+                <legend>Мінімальна маржа, %</legend>
+                <p className={styles.filterHint}>
+                    Лот з нижчою маржею не йде ні в основний Telegram, ні на дошку,
+                    але лишається в каталозі й у журналі «Не надіслано». Якщо маржа невідома (CRM не відповіла,
+                    немає ціни чи Part Number), лот надсилається. Sniper поріг не
+                    чіпає.{' '}
+                    {scope === 'search'
+                        ? <>Порожньо — діє глобальний поріг. Щоб вимкнути його для цього пошуку, постав <code>-1000</code>.</>
+                        : 'Порожньо — без порогу. Окремий пошук може мати свій.'}
+                </p>
+                <div>
+                    <input
+                        type="number"
+                        step="1"
+                        placeholder={scope === 'search' ? 'як у глобальних' : 'без порогу'}
+                        aria-label="Мінімальна маржа, %"
+                        value={minMargin}
+                        onChange={(e) => setMinMargin(e.target.value)}
+                    />
+                </div>
             </fieldset>
 
             {renderWordList(
