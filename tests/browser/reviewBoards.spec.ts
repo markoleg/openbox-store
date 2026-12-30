@@ -557,6 +557,53 @@ test('catalog cards show the CRM margin for the current price before the title',
   await page.screenshot({path:'node_modules/.cache/catalog-margin-badge.png'});
 });
 
+test('catalog keeps listings below the margin threshold behind a switch',async({page})=>{
+  await fixtures(page);
+  const item=(id:number,title:string,price:number,hidden=false)=>({id,search_parameter_id:1,title,model:'',price,link:`${link}${id}`,seller_name:'seller',feedback_score:500,feedback_percentage:99.9,
+    shipping_cost:5,image_url:'No image',hidden,more_aspects:[],liked:false,condition:'OpenBox',scraped_links:{count:1,favorite:false,desired_price:null,hidden_until:null}});
+  await page.route('http://127.0.0.1:9/rest/v1/items?**',route=>route.fulfill({json:[item(1,'Good A',145),item(2,'Low B',190),item(3,'Unknown C',300),item(4,'Hidden low D',190,true)]}));
+  const known={salePriceUsd:200,checkedAt:at,part_number_status:'identified',manual_part_number:null,minMargin:10};
+  await page.route('**/api/review/listing-margins',route=>route.fulfill({json:{margins:{
+    [`${link}1`]:known,[`${link}2`]:known,[`${link}3`]:{...known,salePriceUsd:null},[`${link}4`]:known}}}));
+  await page.goto('/zhezhemon');
+  const card=(name:RegExp)=>page.getByRole('heading',{name}),below=page.getByText('Нижче порогу · 1');
+  await expect(below).toBeVisible();
+  await expect(card(/Low B/)).toHaveCount(0);await expect(card(/Good A/)).toBeVisible();await expect(card(/Unknown C/)).toBeVisible();
+  await below.scrollIntoViewIfNeeded();await page.screenshot({path:'node_modules/.cache/catalog-below-margin.png'});
+  await below.click();
+  await expect(card(/Low B/)).toBeVisible();await expect(card(/Good A/)).toHaveCount(0);await expect(card(/Hidden low D/)).toHaveCount(0);
+  await below.click();await page.locator('label:has(svg.lucide-eye-off)').first().click();
+  await expect(card(/Hidden low D/)).toBeVisible();
+});
+
+test('catalog card sets a part number in place and shows the new margin, or explains why the card left',async({page})=>{
+  await fixtures(page);const writes:any[]=[];let sale:number|null=null,manual:string|null=null,version:number|null=null;
+  const item={id:1,search_parameter_id:1,title:'Watch A',model:'',price:145,link:`${link}1`,seller_name:'seller',feedback_score:500,feedback_percentage:99.9,
+    shipping_cost:5,image_url:'No image',hidden:false,more_aspects:[],liked:false,condition:'OpenBox',scraped_links:{count:1,favorite:false,desired_price:null,hidden_until:null}};
+  await page.route('http://127.0.0.1:9/rest/v1/items?**',route=>route.fulfill({json:[item]}));
+  await page.route('**/api/review/listing-margins',route=>route.fulfill({json:{margins:version===null?{}:{[item.link]:{salePriceUsd:sale,checkedAt:at,minMargin:10,
+    part_number:manual,part_number_status:'identified',part_number_source:'manual',manual_part_number:manual,part_number_version:version}}}}));
+  await page.route('**/api/review/catalog-search?**',route=>route.fulfill({json:{items:[{id:7,modelNumber:'MXP63',name:'AirPods 4',fullName:'AirPods 4 (MXP63) White'}]}}));
+  await page.route('**/api/review/part-numbers',async route=>{
+    const body=route.request().postDataJSON();writes.push(body);manual=body.partNumber;version=(version ?? 0)+1;sale=manual==='MXP63'?200:155;
+    await route.fulfill({json:{status:'applied',erpCheck:'checked',partNumber:{manual_part_number:manual,version}}});
+  });
+  await page.goto('/zhezhemon');
+  const heading=page.getByRole('heading',{name:/Watch A/}),toggle=page.getByRole('button',{name:/Змінити партійний номер:/}),input=page.getByRole('combobox',{name:'Партійний номер'});
+  await expect(toggle).toHaveText('Без партійного');await toggle.click();
+  await input.pressSequentially('airpods');const option=page.getByRole('option',{name:/MXP63/});await expect(option).toBeVisible();
+  await page.screenshot({path:'node_modules/.cache/catalog-part-number.png'});
+  await page.setViewportSize({width:390,height:844});await input.scrollIntoViewIfNeeded();await page.screenshot({path:'node_modules/.cache/catalog-part-number-mobile.png'});
+  await page.setViewportSize({width:1440,height:1000});
+  await option.click();await expect(input).toHaveValue('MXP63');await page.getByRole('button',{name:'Зберегти',exact:true}).click();
+  await expect(page.getByText('Партійний збережено. Маржа 25%.')).toBeVisible();
+  await expect(heading).toContainText('25%');await expect(toggle).toHaveText('✍️ MXP63');await expect(input).toBeHidden();
+  expect(writes[0]).toMatchObject({link:item.link,partNumber:'MXP63',version:null});
+  await toggle.click();await input.fill('MXP93');await page.getByRole('button',{name:'Зберегти',exact:true}).click();
+  await expect(page.getByText(/Маржа 3% — нижче порогу/)).toBeVisible();await expect(heading).toHaveCount(0);
+  expect(writes[1]).toMatchObject({partNumber:'MXP93',version:1});
+});
+
 test('part number field offers CRM catalog matches and saves the picked model number',async({page})=>{
   await fixtures(page);const queries:string[]=[],saved:unknown[]=[];
   await page.route('**/api/review/catalog-search?**',async route=>{queries.push(new URL(route.request().url()).searchParams.get('q')!);

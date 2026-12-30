@@ -104,7 +104,7 @@ export function listingFactsLabel(card:CardListingFacts):string {
   return [card.condition,seller].filter(Boolean).join(' · ');
 }
 /** Whole percent, halves to even: the same number Python's round() puts in the Telegram message. */
-function marginPercent(card:CardListingFacts):number|null {
+export function marginPercent(card:CardListingFacts):number|null {
   if(card.erp_margin_percent==null)return null;
   const value=Number(card.erp_margin_percent),floor=Math.floor(value);
   return value-floor===0.5?floor+(floor%2===0?0:1):Math.round(value);

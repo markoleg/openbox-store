@@ -41,7 +41,7 @@ export default function NotificationTile({card,onChanged,onOpen,onPhotos}:{card:
                 {card.stage==='processed' && <span>{card.outcome?outcomeLabels[card.outcome]:card.legacy_outcome==='manual_bought'?'Старе «Купив» · без ERP':'Старе «Приховав би»'}</span>}
             </div>
         </div>
-        <TilePartNumberForm link={card.link} card={card} expanded={partNumberOpen} onClose={()=>setPartNumberOpen(false)} onSaved={onChanged}/>
+        <TilePartNumberForm link={card.link} card={card} expanded={partNumberOpen} onClose={()=>setPartNumberOpen(false)} onSaved={()=>onChanged()}/>
         {card.stage==='new' && <TileActions card={card} onChanged={onChanged} onOpen={onOpen}/>}
     </article>
 }

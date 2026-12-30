@@ -44,6 +44,7 @@
 	display: block;
 }
 .item_info {
+	flex: 1;
 	min-width: 0;
 	overflow-wrap: anywhere;
 	display: flex;
@@ -83,6 +84,52 @@
 	display: inline-block;
 	color: var(--primary);
 	margin-inline: 5px;
+}
+/* The catalog list drops out of the card, so an edited card stops clipping. */
+.item_card.editing {
+	overflow: visible;
+	z-index: 5;
+}
+.item_card.editing .btns_wrp button,
+.item_card.editing .btns_wrp a {
+	transform: none;
+}
+.part_number {
+	display: grid;
+	gap: 0.4rem;
+}
+.part_number button {
+	padding: 0.4rem 0.6rem;
+	border: 1px solid var(--primary-o30);
+	border-radius: var(--br-s);
+	background-color: var(--bg-gray-o50);
+	color: var(--foreground);
+	font-size: 0.78rem;
+	cursor: pointer;
+}
+.part_number button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.part_number .part_number_toggle {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-size: inherit;
+	text-align: left;
+}
+.part_number_toggle:hover {
+	filter: brightness(1.2);
+}
+.part_number input {
+	padding: 0.4rem;
+	border: 1px solid var(--primary-o30);
+	border-radius: var(--br-s);
+	background-color: var(--bg-gray-o50);
+	color: var(--foreground);
+}
+.part_number ul {
+	width: 100%;
 }
 .new {
 	color: lightseagreen;
@@ -166,6 +213,10 @@
 }
 .filter_liked input:checked + svg {
 	fill: var(--foreground);
+}
+.filter_liked input:checked ~ .filter_below {
+	font-weight: 700;
+	text-decoration: underline;
 }
 .filters label {
 	display: flex;

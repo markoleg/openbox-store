@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseBoardQuery,tabFilters,searchLabel,parsePartNumberRequest,partNumberBadge,erpPurchaseBadge,manualPurchaseBadge,listingFactsLabel,marginBadge,marginNote,shortDateLabel} from '../lib/reviewBoards.ts';
-import {listingMarginBadge} from '../lib/listingMargins.ts';
+import {belowMinMargin,listingMarginBadge,partNumberNotice} from '../lib/listingMargins.ts';
 import {estimatedQuantity,stockLabel,projectStock} from '../lib/reviewStock.ts';
 import {safePhoto,availablePhotos} from '../lib/listingPhotos.ts';
 const id='11111111-1111-4111-8111-111111111111';
@@ -119,6 +119,24 @@ test('catalog margin follows the current listing price and the CRM formula',()=>
   assert.equal(listingMarginBadge(margin({salePriceUsd:null}),165),null);
   assert.equal(listingMarginBadge(margin({salePriceUsd:null,part_number_status:'ambiguous'}),165).text,'P/N•');
   assert.equal(listingMarginBadge(margin({salePriceUsd:null,part_number_status:'not_in_catalog'}),165),null);
+});
+test('catalog threshold compares the shown percent at the current price',()=>{
+  const margin=(minMargin,salePriceUsd=200)=>({salePriceUsd,checkedAt:null,part_number_status:'identified',manual_part_number:null,minMargin});
+  for(const [minimum,total,below] of [[10,180,false],[10,181,false],[10,182,true],[10,150,false],[0,206,true],[0,200.8,false],[-5,206,false],[-5,212,true],[null,300,false],[undefined,300,false]])
+    assert.equal(belowMinMargin(margin(minimum),total),below,`${minimum} / ${total}`);
+  assert.equal(belowMinMargin(margin(10,null),300),false);
+  assert.equal(belowMinMargin(undefined,300),false);
+});
+test('part number notice explains the margin, the threshold and a silent CRM',()=>{
+  const margin=(extra={})=>({salePriceUsd:200,checkedAt:null,part_number_status:'identified',manual_part_number:'MXP63',minMargin:10,...extra});
+  assert.equal(partNumberNotice(true,'checked',margin(),150),'Партійний збережено. Маржа 25%.');
+  assert.match(partNumberNotice(true,'checked',margin(),192),/Маржа 4% — нижче порогу/);
+  assert.match(partNumberNotice(true,'checked',margin({salePriceUsd:null}),150),/не має ціни/);
+  assert.match(partNumberNotice(true,'checked',margin({salePriceUsd:null,part_number_status:'not_in_catalog'}),150),/номера немає/);
+  assert.match(partNumberNotice(false,'checked',margin({salePriceUsd:null,part_number_status:'unknown'}),150),/^Ручний партійний прибрано\. ERP не визначила/);
+  assert.match(partNumberNotice(true,'failed',margin(),150),/ERP не відповіла/);
+  assert.match(partNumberNotice(true,'skipped',margin(),150),/наступним сповіщенням/);
+  assert.equal(partNumberNotice(true,'checked',undefined,150),'Партійний збережено.');
 });
 test('only a known product without a base price links to the CRM price page',()=>{
   const card={erp_product_id:7,erp_margin_percent:null,erp_margin_missing:'NO_PRICE',condition_class:'OPENBOX'};

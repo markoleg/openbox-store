@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from 'react'
 import { Globe } from 'lucide-react'
 import { toast } from 'react-toastify'
 import { saveGlobalRules } from '@/actions/globalRulesAction'
+import { refreshListingMargins } from '@/hooks/useListingMargins'
 import FiltersFieldset, { type SearchFilters } from './FiltersFieldset'
 import styles from './SearchForm.module.css'
 
@@ -37,6 +38,7 @@ export default function GlobalRulesForm({ initial }: { initial: { filters: Searc
                         if (error || !result) { toast.error(error ?? 'Не вдалося зберегти'); return }
                         command.current = crypto.randomUUID()
                         setCurrent({ filters: result.filters, version: result.version })
+                        refreshListingMargins()
                         if (result.status === 'conflict') toast.warning('Правила вже змінили в іншому вікні — показую поточні, перевір і збережи ще раз')
                         else if (result.status === 'noop') toast.info('Без змін')
                         else toast.success('Збережено. Парсер підхопить протягом хвилини')

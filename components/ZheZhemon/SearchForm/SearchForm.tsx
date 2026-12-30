@@ -4,6 +4,7 @@ import { useTransition, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import { useRealtimeSearches } from '@/hooks/useRealtimeSearches'
+import { refreshListingMargins } from '@/hooks/useListingMargins'
 import { explainError, saveSearch } from '@/lib/reviewClient'
 import { searchConfigFromForm } from '@/lib/searchConfig'
 import styles from './SearchForm.module.css'
@@ -101,6 +102,7 @@ export default function SearchForm({ searchId }: { searchId: number | undefined 
                             }
                             if (result.status === 'rejected') { toast.error('Пошук видалено'); return }
                             if (result.status === 'noop') { toast.info('Без змін'); return }
+                            refreshListingMargins()
                             setBaselineBanned(result.banned ?? edited)
                             setBaselineVersion(result.reviewVersion ?? null)
                             toast.success(`Збережено${result.reactions ? ` · банів/розбанів: ${result.reactions}` : ''}`)

@@ -2,10 +2,11 @@
 import {useEffect,useRef,useState} from 'react'
 import {PART_NUMBER_PATTERN,normalizePartNumber,type CardPartNumber} from '@/lib/reviewBoards'
 import {savePartNumber,explainError} from '@/lib/reviewClient'
+import type {PartNumberResult} from '@/lib/server/reviewBoards'
 import PartNumberInput from './PartNumberInput'
 import styles from './Boards.module.css'
 
-export default function TilePartNumberForm({link,card,expanded,onClose,onSaved}:{link:string;card:CardPartNumber;expanded:boolean;onClose:()=>void;onSaved:()=>void}) {
+export default function TilePartNumberForm({link,card,expanded,onClose,onSaved}:{link:string;card:CardPartNumber;expanded:boolean;onClose:()=>void;onSaved:(result:PartNumberResult,saved:string|null)=>void}) {
     const manual=card.manual_part_number ?? null,version=card.part_number_version ?? null;
     const [base,setBase]=useState({manual,version}),[value,setValue]=useState(manual ?? ''),[pending,setPending]=useState(false),[message,setMessage]=useState('');
     const saving=useRef(false),normalized=normalizePartNumber(value),dirty=normalized!==base.manual;
@@ -28,7 +29,7 @@ export default function TilePartNumberForm({link,card,expanded,onClose,onSaved}:
                 onClose();
             } else if(result.status==='conflict')setMessage('Номер уже змінено. Онови значення перед збереженням.');
             else setMessage(result.reason==='invalid_part_number'?'Невірний формат номера.':'Не вдалося зберегти номер.');
-            if(result.status!=='rejected')onSaved();
+            if(result.status!=='rejected')onSaved(result,next);
         } catch(error) {setMessage(explainError(error))}
         finally {saving.current=false;setPending(false)}
     }
